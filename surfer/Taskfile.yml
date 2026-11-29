@@ -1,0 +1,33 @@
+version: '3'
+
+tasks:
+  run:
+    desc: Open the native browser with Surf.
+    cmds:
+      - cargo run --locked -- {{.CLI_ARGS}}
+
+  engine:
+    desc: Install the Surf session binaries from this checkout.
+    cmds:
+      - |
+        set -eu
+        repo="${SURF_SOURCE:-..}"
+        dest="${XDG_DATA_HOME:-$HOME/.local/share}/surfer/engine/bin"
+        cache="${XDG_CACHE_HOME:-$HOME/.cache}/surfer/engine-build"
+        (cd "$repo" && cargo build --locked --target-dir "$cache" --bin surf-agent --bin surf-session --bin surfd)
+        mkdir -p "$dest"
+        install -m 0755 "$cache/debug/surf-agent" "$cache/debug/surfd" "$cache/debug/surf-session" "$dest/"
+  check:
+    desc: Check the Rust client and run the bounded test suite.
+    cmds:
+      - cargo fmt --check
+      - cargo clippy --locked --all-targets -- -D warnings
+      - cargo nextest run --locked --no-run
+      - |
+        set -eu
+        log=$(mktemp target/test-run.XXXXXXXX)
+        trap 'rm -f "$log"' EXIT
+        if ! timeout --signal=KILL 120s cargo nextest run --locked --color never >"$log" 2>&1; then cat "$log"; exit 1; fi
+        cat "$log"
+        printf '%s\n' 'Slowest tests (seconds)'
+        sed -nE 's/.*PASS +\[ *([0-9.]+)s\] +(.*)/\1  \2/p' "$log" | sort -nr | head -10

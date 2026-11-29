@@ -1,0 +1,16 @@
+[package]
+name = "surfer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+egui = "0.31.1"
+egui_glow = "0.31.1"
+glow = "0.16"
+pulldown-cmark = { version = "0.13", default-features = false }
+sdl2 = "0.38.1"
